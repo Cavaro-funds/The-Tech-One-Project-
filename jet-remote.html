@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Remote Two — Project B (Jet)</title>
   <style>
     * {
@@ -11,34 +11,61 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       touch-action: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    body {
-      background: #0b0f14;
+    html, body {
+      background: #070a0f;
       color: #e6edf3;
-      height: 100vh;
       width: 100vw;
+      height: 100vh;
       overflow: hidden;
+    }
+
+    /* Fullscreen Landscape Stage */
+    #landscape-stage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
-      padding: 10px 14px;
+      padding: 8px 18px;
+      background: radial-gradient(circle at center, #111827 0%, #070a0f 100%);
     }
+
+    /* Force Landscape even if iPhone Portrait Lock is ON */
+    @media screen and (orientation: portrait) {
+      #landscape-stage {
+        width: 100vh;
+        height: 100vw;
+        transform: rotate(90deg);
+        transform-origin: top left;
+        left: 100vw;
+        top: 0;
+        padding: 10px 24px;
+      }
+    }
+
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
-      font-size: 0.8rem;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      height: 30px;
     }
     .topbar input {
       background: #161b22;
       border: 1px solid #30363d;
       color: #fff;
-      padding: 5px 8px;
+      padding: 4px 8px;
       border-radius: 6px;
-      width: 155px;
+      width: 150px;
+      font-size: 0.75rem;
       touch-action: auto;
       user-select: auto;
     }
@@ -46,40 +73,47 @@
       background: #238636;
       color: #fff;
       border: none;
-      padding: 6px 10px;
+      padding: 5px 10px;
       border-radius: 6px;
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 0.75rem;
     }
-    .status { font-weight: 700; color: #f85149; }
+    .status { font-weight: 800; color: #f85149; letter-spacing: 0.5px; }
     .status.connected { color: #3fb950; }
 
     .controller {
       flex: 1;
       display: grid;
       grid-template-rows: auto 1fr;
-      gap: 10px;
-      border: 2px solid #30363d;
-      border-radius: 22px;
-      padding: 12px;
-      background: #11161d;
+      gap: 8px;
+      border: 2px solid #263042;
+      border-radius: 24px;
+      padding: 10px 14px;
+      background: rgba(17, 22, 29, 0.92);
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.75);
     }
-    /* Top Shoulders: Left (9, 11) | Right (1, 2) */
+
+    /* Dual Triggers (L1/L2 & R1/R2 feel) */
     .shoulders {
       display: flex;
       justify-content: space-between;
-      gap: 16px;
+      gap: 18px;
     }
     .shoulder-pair {
       display: flex;
       gap: 8px;
       width: 46%;
     }
-    .shoulder-pair .btn { flex: 1; padding: 8px 6px; }
+    .shoulder-pair .btn {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: 14px 14px 8px 8px;
+    }
 
-    /* Bottom Playfield: Left Cluster (7, 8) | Center Status | Right D-Pad (3, 5, 10, 6, 4) */
+    /* Playfield */
     .playfield {
       display: grid;
-      grid-template-columns: 1fr 0.8fr 1.3fr;
+      grid-template-columns: 1fr 0.75fr 1.35fr;
       align-items: center;
       gap: 10px;
     }
@@ -87,133 +121,149 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
     .center-info {
       text-align: center;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       color: #8b949e;
-      background: #0d1117;
+      background: #090d13;
       border: 1px solid #21262d;
       border-radius: 12px;
-      padding: 10px 6px;
+      padding: 8px 5px;
     }
-    /* 3x3 Cross Grid for Right Cluster: 3 top, 5 left, 10 center, 6 right, 4 bottom */
+    .center-info strong { color: #58a6ff; display: block; margin-bottom: 3px; }
+
+    /* Right 5-Button Tactical Pad */
     .right-dpad {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       justify-items: center;
     }
     .btn {
-      background: #1f2937;
-      border: 2px solid #4b5563;
+      background: linear-gradient(180deg, #243042 0%, #171f2c 100%);
+      border: 2px solid #3b4963;
       color: #f9fafb;
       border-radius: 12px;
-      padding: 9px 8px;
-      font-weight: 700;
-      font-size: 0.78rem;
+      padding: 7px 6px;
+      font-weight: 800;
+      font-size: 0.75rem;
       text-align: center;
       width: 100%;
+      box-shadow: 0 3px 0 #0b0f17;
     }
     .btn span.sub {
       display: block;
-      font-size: 0.63rem;
-      font-weight: 500;
+      font-size: 0.6rem;
+      font-weight: 600;
       color: #9ca3af;
-      margin-top: 2px;
+      margin-top: 1px;
     }
-    .circle-btn { border-radius: 999px; aspect-ratio: 1 / 1; display: flex; flex-direction: column; justify-content: center; }
+    .circle-btn {
+      border-radius: 999px;
+      width: 74px;
+      height: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
 
     .btn.active {
-      background: #1f6feb;
-      border-color: #79c0ff;
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #93c5fd;
       color: #ffffff;
-      box-shadow: 0 0 14px rgba(31, 111, 235, 0.65);
+      transform: translateY(2px);
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.8);
     }
     .btn.active span.sub { color: #dbeafe; }
+
     .btn.toggle-on {
-      background: #238636;
-      border-color: #56d364;
-      box-shadow: 0 0 14px rgba(35, 134, 54, 0.65);
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      border-color: #86efac;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.75);
     }
+    .btn.toggle-on span.sub { color: #dcfce7; }
   </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <a href="index.html" style="color:#58a6ff;text-decoration:none;font-weight:700;">← Hub</a>
-    <div>
-      <input id="wsUrl" type="text" value="ws://192.168.4.1:81" />
-      <button id="connectBtn">Connect</button>
-    </div>
-    <div id="status" class="status">OFFLINE</div>
-  </div>
-
-  <div class="controller">
-    <!-- Shoulders: Left (9, 11) and Right (1, 2) -->
-    <div class="shoulders">
-      <div class="shoulder-pair">
-        <button class="btn" data-id="9" data-type="momentary">
-          9 • HOT WIRE<span class="sub">V.M (on/off)</span>
-        </button>
-        <button class="btn" data-id="11" data-type="momentary">
-          11 • GUN<span class="sub">1 Motor (on/off)</span>
-        </button>
+  <div id="landscape-stage">
+    <div class="topbar">
+      <a href="index.html" style="color:#58a6ff;text-decoration:none;font-weight:800;">← HUB</a>
+      <div>
+        <input id="wsUrl" type="text" value="ws://192.168.4.1:81" />
+        <button id="connectBtn">CONNECT</button>
       </div>
-      <div class="shoulder-pair">
-        <button class="btn" data-id="1" data-type="momentary">
-          1 • GAS LEFT<span class="sub">CW Motor</span>
-        </button>
-        <button class="btn" data-id="2" data-type="momentary">
-          2 • GAS RIGHT<span class="sub">CCW Motor</span>
-        </button>
-      </div>
+      <div id="status" class="status">OFFLINE</div>
     </div>
 
-    <!-- Playfield -->
-    <div class="playfield">
-      <!-- Left Cluster: 7 & 8 -->
-      <div class="left-pad">
-        <button class="btn" data-id="7" data-type="momentary">
-          7 • RUDDER LEFT<span class="sub">▲ CW Motor</span>
-        </button>
-        <button class="btn" data-id="8" data-type="momentary">
-          8 • RUDDER RIGHT<span class="sub">▼ CCW Motor</span>
-        </button>
+    <div class="controller">
+      <!-- Shoulders: Left (9, 11) and Right (1, 2) -->
+      <div class="shoulders">
+        <div class="shoulder-pair">
+          <button class="btn" data-id="9" data-type="momentary">
+            9 • HOT WIRE<span class="sub">V.M (on/off)</span>
+          </button>
+          <button class="btn" data-id="11" data-type="momentary">
+            11 • GUN<span class="sub">1 Motor (on/off)</span>
+          </button>
+        </div>
+        <div class="shoulder-pair">
+          <button class="btn" data-id="1" data-type="momentary">
+            1 • GAS LEFT<span class="sub">CW Motor</span>
+          </button>
+          <button class="btn" data-id="2" data-type="momentary">
+            2 • GAS RIGHT<span class="sub">CCW Motor</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Center Status -->
-      <div class="center-info">
-        <strong>PROJECT "B" — JET</strong><br/>
-        <span id="lastCmd">Ready (All Off)</span>
-      </div>
+      <!-- Playfield -->
+      <div class="playfield">
+        <!-- Left Cluster: 7 & 8 -->
+        <div class="left-pad">
+          <button class="btn" data-id="7" data-type="momentary">
+            7 • RUDDER LEFT<span class="sub">▲ CW Motor</span>
+          </button>
+          <button class="btn" data-id="8" data-type="momentary">
+            8 • RUDDER RIGHT<span class="sub">▼ CCW Motor</span>
+          </button>
+        </div>
 
-      <!-- Right 5-Button Cluster: 3 (top), 5 (left), 10 (center), 6 (right), 4 (bottom) -->
-      <div class="right-dpad">
-        <div></div>
-        <button class="btn" data-id="3" data-type="momentary">
-          3 • AILERON L<span class="sub">▲ CW</span>
-        </button>
-        <div></div>
+        <!-- Center Status -->
+        <div class="center-info">
+          <strong>PROJECT "B" — JET</strong>
+          <span id="lastCmd">Ready (All Off)</span>
+        </div>
 
-        <button class="btn" data-id="5" data-type="momentary">
-          5 • ELEV L<span class="sub">◄ 2 Motors L</span>
-        </button>
-        <button class="btn circle-btn" data-id="10" data-type="toggle">
-          10 • E. ENG<span class="sub">(⏻)</span>
-        </button>
-        <button class="btn" data-id="6" data-type="momentary">
-          6 • ELEV R<span class="sub">► 2 Motors R</span>
-        </button>
+        <!-- Right 5-Button Cluster: 3 (top), 5 (left), 10 (center), 6 (right), 4 (bottom) -->
+        <div class="right-dpad">
+          <div></div>
+          <button class="btn" data-id="3" data-type="momentary">
+            3 • AILERON L<span class="sub">▲ CW</span>
+          </button>
+          <div></div>
 
-        <div></div>
-        <button class="btn" data-id="4" data-type="momentary">
-          4 • AILERON R<span class="sub">▼ CCW</span>
-        </button>
-        <div></div>
+          <button class="btn" data-id="5" data-type="momentary">
+            5 • ELEV L<span class="sub">◄ 2 Motors L</span>
+          </button>
+          <button class="btn circle-btn" data-id="10" data-type="toggle">
+            10 • E. ENG<span class="sub">(⏻)</span>
+          </button>
+          <button class="btn" data-id="6" data-type="momentary">
+            6 • ELEV R<span class="sub">► 2 Motors R</span>
+          </button>
+
+          <div></div>
+          <button class="btn" data-id="4" data-type="momentary">
+            4 • AILERON R<span class="sub">▼ CCW</span>
+          </button>
+          <div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -259,29 +309,28 @@
       const type = btn.dataset.type;
 
       if (type === "toggle") {
-        const toggleHandler = (e) => {
+        btn.addEventListener("touchstart", (e) => {
           e.preventDefault();
           state[id] = state[id] === 1 ? 0 : 1;
           btn.classList.toggle("toggle-on", state[id] === 1);
           sendState();
-        };
-        btn.addEventListener("touchstart", toggleHandler);
+        });
       } else {
-        const pressHandler = (e) => {
+        const press = (e) => {
           e.preventDefault();
           state[id] = 1;
           btn.classList.add("active");
           sendState();
         };
-        const releaseHandler = (e) => {
+        const release = (e) => {
           e.preventDefault();
           state[id] = 0;
           btn.classList.remove("active");
           sendState();
         };
-        btn.addEventListener("touchstart", pressHandler);
-        btn.addEventListener("touchend", releaseHandler);
-        btn.addEventListener("touchcancel", releaseHandler);
+        btn.addEventListener("touchstart", press);
+        btn.addEventListener("touchend", release);
+        btn.addEventListener("touchcancel", release);
       }
     });
   </script>
