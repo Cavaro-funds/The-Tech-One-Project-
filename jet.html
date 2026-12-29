@@ -1,1 +1,289 @@
-syeyik
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Remote Two — Project B (Jet)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background: #0b0f14;
+      color: #e6edf3;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .topbar input {
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #fff;
+      padding: 5px 8px;
+      border-radius: 6px;
+      width: 155px;
+      touch-action: auto;
+      user-select: auto;
+    }
+    .topbar button {
+      background: #238636;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .status { font-weight: 700; color: #f85149; }
+    .status.connected { color: #3fb950; }
+
+    .controller {
+      flex: 1;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      border: 2px solid #30363d;
+      border-radius: 22px;
+      padding: 12px;
+      background: #11161d;
+    }
+    /* Top Shoulders: Left (9, 11) | Right (1, 2) */
+    .shoulders {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .shoulder-pair {
+      display: flex;
+      gap: 8px;
+      width: 46%;
+    }
+    .shoulder-pair .btn { flex: 1; padding: 8px 6px; }
+
+    /* Bottom Playfield: Left Cluster (7, 8) | Center Status | Right D-Pad (3, 5, 10, 6, 4) */
+    .playfield {
+      display: grid;
+      grid-template-columns: 1fr 0.8fr 1.3fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .left-pad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .center-info {
+      text-align: center;
+      font-size: 0.76rem;
+      color: #8b949e;
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+    /* 3x3 Cross Grid for Right Cluster: 3 top, 5 left, 10 center, 6 right, 4 bottom */
+    .right-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 6px;
+      align-items: center;
+      justify-items: center;
+    }
+    .btn {
+      background: #1f2937;
+      border: 2px solid #4b5563;
+      color: #f9fafb;
+      border-radius: 12px;
+      padding: 9px 8px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-align: center;
+      width: 100%;
+    }
+    .btn span.sub {
+      display: block;
+      font-size: 0.63rem;
+      font-weight: 500;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+    .circle-btn { border-radius: 999px; aspect-ratio: 1 / 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .btn.active {
+      background: #1f6feb;
+      border-color: #79c0ff;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(31, 111, 235, 0.65);
+    }
+    .btn.active span.sub { color: #dbeafe; }
+    .btn.toggle-on {
+      background: #238636;
+      border-color: #56d364;
+      box-shadow: 0 0 14px rgba(35, 134, 54, 0.65);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <a href="index.html" style="color:#58a6ff;text-decoration:none;font-weight:700;">← Hub</a>
+    <div>
+      <input id="wsUrl" type="text" value="ws://192.168.4.1:81" />
+      <button id="connectBtn">Connect</button>
+    </div>
+    <div id="status" class="status">OFFLINE</div>
+  </div>
+
+  <div class="controller">
+    <!-- Shoulders: Left (9, 11) and Right (1, 2) -->
+    <div class="shoulders">
+      <div class="shoulder-pair">
+        <button class="btn" data-id="9" data-type="momentary">
+          9 • HOT WIRE<span class="sub">V.M (on/off)</span>
+        </button>
+        <button class="btn" data-id="11" data-type="momentary">
+          11 • GUN<span class="sub">1 Motor (on/off)</span>
+        </button>
+      </div>
+      <div class="shoulder-pair">
+        <button class="btn" data-id="1" data-type="momentary">
+          1 • GAS LEFT<span class="sub">CW Motor</span>
+        </button>
+        <button class="btn" data-id="2" data-type="momentary">
+          2 • GAS RIGHT<span class="sub">CCW Motor</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Playfield -->
+    <div class="playfield">
+      <!-- Left Cluster: 7 & 8 -->
+      <div class="left-pad">
+        <button class="btn" data-id="7" data-type="momentary">
+          7 • RUDDER LEFT<span class="sub">▲ CW Motor</span>
+        </button>
+        <button class="btn" data-id="8" data-type="momentary">
+          8 • RUDDER RIGHT<span class="sub">▼ CCW Motor</span>
+        </button>
+      </div>
+
+      <!-- Center Status -->
+      <div class="center-info">
+        <strong>PROJECT "B" — JET</strong><br/>
+        <span id="lastCmd">Ready (All Off)</span>
+      </div>
+
+      <!-- Right 5-Button Cluster: 3 (top), 5 (left), 10 (center), 6 (right), 4 (bottom) -->
+      <div class="right-dpad">
+        <div></div>
+        <button class="btn" data-id="3" data-type="momentary">
+          3 • AILERON L<span class="sub">▲ CW</span>
+        </button>
+        <div></div>
+
+        <button class="btn" data-id="5" data-type="momentary">
+          5 • ELEV L<span class="sub">◄ 2 Motors L</span>
+        </button>
+        <button class="btn circle-btn" data-id="10" data-type="toggle">
+          10 • E. ENG<span class="sub">(⏻)</span>
+        </button>
+        <button class="btn" data-id="6" data-type="momentary">
+          6 • ELEV R<span class="sub">► 2 Motors R</span>
+        </button>
+
+        <div></div>
+        <button class="btn" data-id="4" data-type="momentary">
+          4 • AILERON R<span class="sub">▼ CCW</span>
+        </button>
+        <div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws = null;
+    const state = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0, 10:0, 11:0 };
+    const statusEl = document.getElementById("status");
+    const lastCmdEl = document.getElementById("lastCmd");
+
+    function connectWS() {
+      const url = document.getElementById("wsUrl").value.trim();
+      if (ws) ws.close();
+      ws = new WebSocket(url);
+      ws.onopen = () => {
+        statusEl.textContent = "CONNECTED";
+        statusEl.classList.add("connected");
+        sendState();
+      };
+      ws.onclose = () => {
+        statusEl.textContent = "OFFLINE";
+        statusEl.classList.remove("connected");
+      };
+    }
+
+    document.getElementById("connectBtn").addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      connectWS();
+    });
+    document.getElementById("connectBtn").addEventListener("click", connectWS);
+
+    function sendState() {
+      const payload = JSON.stringify({ project: "B", buttons: state });
+      const activeList = Object.keys(state).filter(k => state[k] === 1).join(", ");
+      lastCmdEl.textContent = "Active: " + (activeList || "None");
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(payload);
+      }
+    }
+
+    document.querySelectorAll(".btn").forEach((btn) => {
+      const id = btn.dataset.id;
+      const type = btn.dataset.type;
+
+      if (type === "toggle") {
+        const toggleHandler = (e) => {
+          e.preventDefault();
+          state[id] = state[id] === 1 ? 0 : 1;
+          btn.classList.toggle("toggle-on", state[id] === 1);
+          sendState();
+        };
+        btn.addEventListener("touchstart", toggleHandler);
+      } else {
+        const pressHandler = (e) => {
+          e.preventDefault();
+          state[id] = 1;
+          btn.classList.add("active");
+          sendState();
+        };
+        const releaseHandler = (e) => {
+          e.preventDefault();
+          state[id] = 0;
+          btn.classList.remove("active");
+          sendState();
+        };
+        btn.addEventListener("touchstart", pressHandler);
+        btn.addEventListener("touchend", releaseHandler);
+        btn.addEventListener("touchcancel", releaseHandler);
+      }
+    });
+  </script>
+</body>
+</html>
